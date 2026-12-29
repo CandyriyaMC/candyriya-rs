@@ -199,12 +199,17 @@ configured kick message.
 
 ## Running the proxy
 
-The data directory is the current working directory by default; pass
-`--data-dir <path>` to pin it. Everything Candyriya writes — `candyriya.toml`,
-`forwarding.secret`, `logs/candyriya.log.YYYY-MM-DD` (daily rotation),
-`players.json`, cache and plugins — lives there.
+Candyriya uses its working directory as the data directory. Start the proxy
+in a writable directory for `logs/candyriya.log.YYYY-MM-DD` (daily rotation),
+`players.json`, cache and plugins.
 
-**systemd** (the usual choice):
+By default, Candyriya also creates `candyriya.toml` and `forwarding.secret`
+there. `--config <path>` selects an existing configuration file without
+changing the data directory. A relative `forwarding-secret-file` path
+resolves from the directory containing that configuration file.
+
+**systemd** (the usual choice). Create `/opt/candyriya/data` first and make
+sure the `candyriya` user can write to it.
 
 ```ini
 [Unit]
@@ -215,8 +220,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=candyriya
-WorkingDirectory=/opt/candyriya
-ExecStart=/opt/candyriya/candyriya --data-dir /opt/candyriya/data
+WorkingDirectory=/opt/candyriya/data
+ExecStart=/opt/candyriya/candyriya
 Restart=always
 RestartSec=5
 NoNewPrivileges=true
@@ -225,23 +230,33 @@ NoNewPrivileges=true
 WantedBy=multi-user.target
 ```
 
-**Docker.** No image is published yet; build one from the repo with any
-glibc-based base (or musl if you build with the musl target), then:
+**Docker.** No image is published yet. This example assumes a local image
+tagged `candyriya:local` with an absolute path to the binary as its
+entrypoint. Use a glibc-based image (or musl if you build with the musl
+target).
 
 ```shell
-docker run -d --name candyriya -p 25565:25565 -v ./data:/data <image> --data-dir /data
+docker run -d --name candyriya -p 25565:25565 -v ./data:/data -w /data candyriya:local
 ```
 
-Mount `./data` so the config, secret and logs survive container replacement.
+The mount keeps the config, secret and logs across container replacements.
+`-w /data` starts the proxy in the mounted directory.
 
-**Windows PowerShell:**
+**Windows PowerShell.** Run these commands from the folder containing
+`candyriya.exe`.
 
 ```powershell
-& 'candyriya.exe' --data-dir .\run
+New-Item -ItemType Directory -Force -Path .\run | Out-Null
+Push-Location .\run -ErrorAction Stop
+try {
+    & '..\candyriya.exe'
+} finally {
+    Pop-Location
+}
 ```
 
-For unattended use on Windows, wrap that line in a scheduled task set to
-start at boot with highest privileges, or run it under NSSM.
+For unattended use on Windows, set the working directory of the scheduled
+task or NSSM service to the full path of the `run` folder.
 
 ## First-run checklist
 

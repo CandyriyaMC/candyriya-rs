@@ -81,9 +81,8 @@ plugin to take the proxy down. A broken plugin is a record with
 
 ## Where plugins live
 
-Plugins are discovered from two directories under the proxy's data
-directory (the directory the proxy was started in; the current working
-directory, until a `--data-dir` flag exists):
+Candyriya looks for plugins in two directories under the proxy's working
+directory (its data directory).
 
 ```text
 <data_dir>/
